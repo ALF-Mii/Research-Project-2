@@ -102,17 +102,29 @@ def create_mpc():
 
 
 def create_toon_material(mpc):
+    mat = None
     if unreal.EditorAssetLibrary.does_asset_exist(MAT_PATH):
-        unreal.log("RP2: Material exists, rebuilding for clean Dec 1 state: " + MAT_PATH)
-        unreal.EditorAssetLibrary.delete_asset(MAT_PATH)
+        unreal.log("RP2: Material exists, deleting to rebuild cleanly: " + MAT_PATH)
+        try:
+            if unreal.EditorAssetLibrary.delete_asset(MAT_PATH):
+                unreal.log("RP2: Deleted old material.")
+            else:
+                unreal.log_warning("RP2: delete_asset returned False; will reuse existing asset.")
+        except Exception as e:
+            unreal.log_warning("RP2: delete failed, will reuse existing asset: " + str(e))
 
-    factory = unreal.MaterialFactoryNew()
-    mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        asset_name="M_ToonLight",
-        package_path=ROOT,
-        asset_class=unreal.Material,
-        factory=factory,
-    )
+    if unreal.EditorAssetLibrary.does_asset_exist(MAT_PATH):
+        mat = unreal.load_asset(MAT_PATH)
+        unreal.log("RP2: Reusing existing material asset.")
+    else:
+        factory = unreal.MaterialFactoryNew()
+        mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            asset_name="M_ToonLight",
+            package_path=ROOT,
+            asset_class=unreal.Material,
+            factory=factory,
+        )
+        unreal.log("RP2: Created new material asset.")
 
     # Unlit
     mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)

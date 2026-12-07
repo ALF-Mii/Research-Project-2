@@ -7,9 +7,9 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
 ## Current status
 - **Date:** 2026-12-07
 - **Phase:** UE project created / starting Dec 1 milestone
-- **What works:** Proposal + feedback captured; repo connected and pushed; UE 5.8 installed; `ToonLightTool.uproject` (Blank Blueprint) created and copied into repo.
-- **What doesn't work yet:** No toon material; no Material Parameter Collection; no Editor Utility Widget; no mask/preset system.
-- **Next concrete step (Dec 1 milestone):** In UE 5.8, create an unlit toon material on a test mesh lit from a Material Parameter Collection (MPC), and add one Editor Utility Widget slider that moves/controls the light.
+- **What works:** Proposal + feedback captured; repo connected and pushed; UE 5.8 installed; `ToonLightTool.uproject` created; `/Game/RP2/MPC_ToonLight` and `/Game/RP2/M_ToonLight` (unlit toon material driven by MPC) created via UE Python script.
+- **What doesn't work yet:** No Editor Utility Widget yet; no test level/material assignment recorded; no mask/preset system.
+- **Next concrete step (Dec 1 milestone):** Create `EUW_ToonLightTool` with one slider that updates MPC light direction/intensity and verify live preview on a test mesh.
 
 ## Decisions (from feedback)
 - Start with **Editor Utility Widget** (Blueprint/Python), not Slate/C++.
@@ -29,8 +29,9 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
   - UE project was created in default location (`Documents/Unreal Projects/ToonLightTool`) and copied into repo; going forward, work from the repo copy to keep commits clean.
   - No toon material / MPC / EUW built yet.
 - **Next**
-  - Build Dec 1 milestone in `ToonLightTool.uproject` (UE 5.8): unlit toon material + MPC + EUW slider controlling light direction/color.
-  - Commit UE project files + README/NOTES updates.
+  - Build remaining Dec 1 milestone piece: Editor Utility Widget slider controlling MPC light.
+  - Assign `M_ToonLight` to a test mesh and verify live response.
+  - Commit Dec 1 assets.
 
 ## Quick pickup checklist
 - Read this file first.

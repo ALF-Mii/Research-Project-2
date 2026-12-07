@@ -101,6 +101,14 @@ def create_mpc():
     return mpc
 
 
+def _expr_class(*names):
+    for name in names:
+        cls = getattr(unreal, name, None)
+        if cls is not None:
+            return cls
+    raise AttributeError("None of these Unreal expression classes exist: " + ", ".join(names))
+
+
 def create_toon_material(mpc):
     mat = None
     if unreal.EditorAssetLibrary.does_asset_exist(MAT_PATH):
@@ -131,7 +139,6 @@ def create_toon_material(mpc):
     mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
 
     # Nodes
-    # MPC parameter nodes
     light_dir_node = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionCollectionParameter, -900, -200)
     light_dir_node.set_editor_property("collection", mpc)
     light_dir_node.set_editor_property("parameter_name", "LightDirection")
@@ -153,7 +160,8 @@ def create_toon_material(mpc):
     steps_node.set_editor_property("parameter_name", "ToonSteps")
 
     # World normal
-    normal_node = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionWorldNormal, -900, -450)
+    normal_cls = _expr_class("MaterialExpressionPixelNormalWS", "MaterialExpressionVertexNormalWS", "MaterialExpressionWorldNormal")
+    normal_node = unreal.MaterialEditingLibrary.create_material_expression(mat, normal_cls, -900, -450)
 
     # Normalize light direction
     normalize_ld = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionNormalize, -650, -200)
@@ -168,7 +176,7 @@ def create_toon_material(mpc):
     mul_steps = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionMultiply, -50, -300)
 
     # Floor for banding
-    floor = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionFloor, 150, -300)
+    floor = unreal.MaterialEditingLibrary.create_material_expression(mat, _expr_class("MaterialExpressionFloor", "MaterialExpressionRound"), 150, -300)
 
     # Divide by steps
     div_steps = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionDivide, 350, -300)

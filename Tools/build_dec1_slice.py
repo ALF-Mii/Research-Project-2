@@ -22,28 +22,82 @@ def ensure_dir(path: str):
         unreal.EditorAssetLibrary.make_directory(path)
 
 
+def _set_scalar_param(mpc, name, default_value):
+    # Preferred UE5 API
+    if hasattr(mpc, "set_scalar_parameter_default_value"):
+        mpc.set_scalar_parameter_default_value(name, float(default_value))
+        return
+    # Fallback: edit struct array
+    params = list(mpc.get_editor_property("scalar_parameters"))
+    found = False
+    for p in params:
+        try:
+            pname = str(p.get_editor_property("parameter_name"))
+        except Exception:
+            pname = str(p.get_editor_property("parameter_info").get_editor_property("parameter_name"))
+        if pname == name or pname == str(name):
+            p.set_editor_property("default_value", float(default_value))
+            found = True
+            break
+    if not found:
+        param = unreal.CollectionScalarParameter()
+        try:
+            param.set_editor_property("parameter_name", unreal.Name(name))
+        except Exception:
+            pass
+        param.set_editor_property("default_value", float(default_value))
+        params.append(param)
+    mpc.set_editor_property("scalar_parameters", params)
+
+
+def _set_vector_param(mpc, name, default_value):
+    if hasattr(mpc, "set_vector_parameter_default_value"):
+        mpc.set_vector_parameter_default_value(name, default_value)
+        return
+    params = list(mpc.get_editor_property("vector_parameters"))
+    found = False
+    for p in params:
+        try:
+            pname = str(p.get_editor_property("parameter_name"))
+        except Exception:
+            pname = str(p.get_editor_property("parameter_info").get_editor_property("parameter_name"))
+        if pname == name or pname == str(name):
+            p.set_editor_property("default_value", default_value)
+            found = True
+            break
+    if not found:
+        param = unreal.CollectionVectorParameter()
+        try:
+            param.set_editor_property("parameter_name", unreal.Name(name))
+        except Exception:
+            pass
+        param.set_editor_property("default_value", default_value)
+        params.append(param)
+    mpc.set_editor_property("vector_parameters", params)
+
+
 def create_mpc():
     if unreal.EditorAssetLibrary.does_asset_exist(MPC_PATH):
-        unreal.log("RP2: MPC already exists: " + MPC_PATH)
-        return unreal.load_asset(MPC_PATH)
+        mpc = unreal.load_asset(MPC_PATH)
+        unreal.log("RP2: MPC exists, ensuring parameters: " + MPC_PATH)
+    else:
+        factory = unreal.MaterialParameterCollectionFactoryNew()
+        mpc = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            asset_name="MPC_ToonLight",
+            package_path=ROOT,
+            asset_class=unreal.MaterialParameterCollection,
+            factory=factory,
+        )
+        unreal.log("RP2: Created MPC asset: " + MPC_PATH)
 
-    factory = unreal.MaterialParameterCollectionFactoryNew()
-    mpc = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        asset_name="MPC_ToonLight",
-        package_path=ROOT,
-        asset_class=unreal.MaterialParameterCollection,
-        factory=factory,
-    )
-
-    # Add scalar + vector parameters
-    unreal.MaterialEditingLibrary.add_scalar_parameter(mpc, "LightIntensity", 1.0)
-    unreal.MaterialEditingLibrary.add_scalar_parameter(mpc, "ToonSteps", 3.0)
-    unreal.MaterialEditingLibrary.add_vector_parameter(mpc, "LightDirection", unreal.LinearColor(0.5, -0.7, 0.5, 1.0))
-    unreal.MaterialEditingLibrary.add_vector_parameter(mpc, "LightColor", unreal.LinearColor(1.0, 0.95, 0.85, 1.0))
-    unreal.MaterialEditingLibrary.add_vector_parameter(mpc, "ShadowColor", unreal.LinearColor(0.15, 0.18, 0.35, 1.0))
+    _set_scalar_param(mpc, "LightIntensity", 1.0)
+    _set_scalar_param(mpc, "ToonSteps", 3.0)
+    _set_vector_param(mpc, "LightDirection", unreal.LinearColor(0.5, -0.7, 0.5, 1.0))
+    _set_vector_param(mpc, "LightColor", unreal.LinearColor(1.0, 0.95, 0.85, 1.0))
+    _set_vector_param(mpc, "ShadowColor", unreal.LinearColor(0.15, 0.18, 0.35, 1.0))
 
     unreal.EditorAssetLibrary.save_loaded_asset(mpc)
-    unreal.log("RP2: Created MPC: " + MPC_PATH)
+    unreal.log("RP2: MPC ready: " + MPC_PATH)
     return mpc
 
 

@@ -103,8 +103,8 @@ def create_mpc():
 
 def create_toon_material(mpc):
     if unreal.EditorAssetLibrary.does_asset_exist(MAT_PATH):
-        unreal.log("RP2: Material already exists: " + MAT_PATH)
-        return unreal.load_asset(MAT_PATH)
+        unreal.log("RP2: Material exists, rebuilding for clean Dec 1 state: " + MAT_PATH)
+        unreal.EditorAssetLibrary.delete_asset(MAT_PATH)
 
     factory = unreal.MaterialFactoryNew()
     mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(

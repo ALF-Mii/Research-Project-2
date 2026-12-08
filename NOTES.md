@@ -5,11 +5,11 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
 **Rule:** update this at the end of every working session.
 
 ## Current status
-- **Date:** 2026-12-07
-- **Phase:** UE project created / starting Dec 1 milestone
-- **What works:** Proposal + feedback captured; repo connected and pushed; UE 5.8 installed; `ToonLightTool.uproject` created; `/Game/RP2/MPC_ToonLight` and `/Game/RP2/M_ToonLight` (unlit toon material driven by MPC) created via UE Python script.
-- **What doesn't work yet:** No Editor Utility Widget yet; no test level/material assignment recorded; no mask/preset system.
-- **Next concrete step (Dec 1 milestone):** Create `EUW_ToonLightTool` with one slider that updates MPC light direction/intensity and verify live preview on a test mesh.
+- **Date:** 2026-12-08
+- **Phase:** Dec 1 milestone in progress (backend done, EUW wiring needs debug)
+- **What works:** Proposal + feedback captured; repo connected/pushed; UE 5.8 installed; `ToonLightTool.uproject` created; `/Game/RP2/MPC_ToonLight` and `/Game/RP2/M_ToonLight` created via UE Python script; `/Game/RP2/EUW_ToonLightTool` exists and has slider + OnValueChanged wiring (manual).
+- **What doesn't work yet:** Slider/EUW does not visibly change lighting on test mesh yet (mesh stays black) — needs debug (check MPC value updates, material/MPC binding, light direction). No mask/preset system.
+- **Next concrete step:** Debug why `M_ToonLight` stays black: (1) confirm EUW slider updates `MPC_ToonLight.LightIntensity`, (2) confirm material reads MPC, (3) adjust default light direction/intensity or material graph if needed, (4) verify live change on test mesh, then commit.
 
 ## Decisions (from feedback)
 - Start with **Editor Utility Widget** (Blueprint/Python), not Slate/C++.
@@ -38,3 +38,21 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
 - Check `README.md` for the current plan/run instructions.
 - Confirm UE version and open the Unreal project.
 - Continue from the “Next concrete step” above.
+
+### 2026-12-07/08 — Dec 1 slice attempt (UE Python + manual EUW)
+- **Done**
+  - Installed/confirmed UE 5.8 available; project `ToonLightTool.uproject` created and copied into repo.
+  - Built UE Python scripts in `Tools/` (`build_dec1_slice.py`, `create_euw.py`) to create assets.
+  - Created `/Game/RP2/MPC_ToonLight` and `/Game/RP2/M_ToonLight` via script.
+  - Created `/Game/RP2/EUW_ToonLightTool`; user manually added slider + OnValueChanged -> Set Scalar Parameter Value (LightIntensity) wiring.
+  - Synced UE assets into repo.
+- **Problems / blockers**
+  - Could not fully automate UE UMG designer/graph wiring (UIA can't see UE controls; UE Python widget-tree/graph API limited/fragile).
+  - EUW was opened in editor when script tried to delete/rebuild it, causing a failed delete/corrupt-package warning; recovered by deleting uasset on disk and restarting UE.
+  - Current blocker: test mesh stays black when moving slider (needs debug).
+- **Next**
+  - Open `MPC_ToonLight` and confirm slider updates `LightIntensity`.
+  - If not updating: fix EUW binding (collection/param name/value pin).
+  - If updating but mesh still black: debug `M_ToonLight` graph (MPC param names, normal/light dot, default light direction, emissive output) and test with known values.
+  - Once working: Save All, sync assets to repo, commit Dec 1 milestone, record quick proof.
+

@@ -138,12 +138,30 @@ def prepare(params, logger=None):
 
     _log(logger, "Exporting Base Color + Normal from '{}' ...".format(texture_set_name))
     started = time.perf_counter()
+
+    # Hide our own layer while exporting so re-applying does not feed the
+    # previously generated painterly normal back into the blend.
+    existing = _find_existing_layer(stack)
+    restore_visibility = None
+    if existing is not None:
+        try:
+            restore_visibility = existing.is_visible()
+            existing.set_visible(False)
+        except Exception:
+            restore_visibility = None
+
     try:
         result = export.export_project_textures(
             _export_configuration(export_dir, texture_set_name)
         )
     except Exception as error:
         raise PNError("Export failed: {}".format(error))
+    finally:
+        if existing is not None and restore_visibility is not None:
+            try:
+                existing.set_visible(restore_visibility)
+            except Exception:
+                pass
 
     written = []
     for files in result.textures.values():

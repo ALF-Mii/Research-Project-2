@@ -5,53 +5,122 @@ Painterly Normals). It reads the Base Color of the active Texture Set, turns pai
 changes into stylized brush-stroke normal detail, and applies the result as a maskable
 fill layer inside Substance 3D Painter.
 
-**Status:** proposal stage — see [`PROPOSAL.md`](PROPOSAL.md).
+**Status:** M1 working prototype (processor validated standalone; plugin installed for the
+first in-Painter test).
 
 ## Requirements
 
-- Substance 3D Painter **12.2.1** (tested target)
-- Baked mesh maps on the model (Normal; World Space Normal optional)
-- Python 3.11+ with `numpy` / `Pillow` available to Painter's Python
-  (the built-in interpreter is used by plugins)
+- Substance 3D Painter **12.2.1** (tested)
+- A baked project with a **Base Color** and **Normal** channel
+- `numpy` + `Pillow` installed for **Painter's bundled Python**
+  (`resources/pythonsdk/python.exe`). The plugin auto-detects that interpreter.
 
-## Install (planned)
+## Install
 
-1. Copy the `plugin/` folder to:
-   `Documents/Adobe/Adobe Substance 3D Painter/python/plugins/pn_tool/`
-2. Restart Painter.
-3. Open the **PN Tool** dock (or run it from the plugin menu).
+1. Link or copy the plugin package into Painter's plugins folder:
 
-## Use (planned)
+   `Documents/Adobe/Adobe Substance 3D Painter/python/plugins/pn_tool`
+
+   For development, a directory junction keeps edits live:
+
+   ```powershell
+   New-Item -ItemType Junction `
+     -Path "$HOME\Documents\Adobe\Adobe Substance 3D Painter\python\plugins\pn_tool" `
+     -Target "C:\path\to\PainterlyNormals\plugin\pn_tool"
+   ```
+
+2. Make sure the bundled interpreter has the dependencies:
+
+   ```powershell
+   & "C:\Program Files\Adobe\Adobe Substance 3D Painter\resources\pythonsdk\python.exe" `
+     -m pip install --user numpy pillow
+   ```
+
+3. Restart Painter. A **PN Tool** menu and a small **PN** toolbar button appear.
+
+## Use
 
 1. Select the Texture Set you want to affect.
-2. Set resolution (1K/2K) and a style preset.
-3. Press **Apply**.
-4. A new fill layer named `PN Painterly Normals` appears with only the Normal channel
-   active. Paint its mask to erase/localize strokes.
+2. Open **PN Tool** (menu or toolbar button).
+3. Pick a brush style and adjust response values.
+4. Press **Apply**.
+5. A fill layer named `PN Painterly Normals` appears with only the Normal channel active
+   and a white mask. Paint the mask with black to erase/localize stroke detail.
 
-## Repository layout (planned)
+### Parameters
+
+| Control | Effect |
+| --- | --- |
+| Brush style | Parameter family: Oil, Dry Brush, Ink, Chalk, Soft Wash, Stipple, Oil + Chalk, Ink + Wash |
+| Direction | Rotation of the anisotropic stroke blur |
+| Stroke scale | How elongated the brush bands are |
+| Detail scale | Size of the detail high-pass |
+| Breakup | Dry-brush gaps (removes weak detail) |
+| Value sensitivity | How strongly albedo value changes drive detail |
+| Normal intensity | Overall relief strength |
+| Blend with base | Whiteout blend amount over the existing Normal channel |
+| Layer opacity | Opacity of the generated fill layer |
+| DirectX normal map | Flips green and tags the texture as DirectX |
+| Add paintable layer mask | White mask for erasing/localizing |
+| Write height preview | Saves a `_height.png` next to the output for debugging |
+
+The **Processor** row lets you point at a different Python interpreter; **Detect** probes
+candidates (a filesystem write test rejects Windows Store Python, which redirects
+`%LOCALAPPDATA%` and hides generated maps from Painter).
+
+## How it works
+
+```
+Base Color + current Normal  --Painter export-->  cache/export/*.png
+        |
+        v
+external Python processor (NumPy + Pillow)
+  sRGB -> linear luminance -> high-pass
+  -> directional stroke blur -> breakup/grain/contrast
+  -> height field -> wrapped Sobel gradients -> tangent-space normal
+  -> whiteout blend over base normal -> optional DirectX flip -> PNG
+        |
+        v
+Painter imports the PNG as a project resource
+  -> normal-only fill layer + white mask
+```
+
+The heavy math lives in `plugin/pn_tool/core/processor.py` and runs in a subprocess so
+Painter's embedded interpreter never needs NumPy. The same parameter model is intended to
+port to a Substance Designer graph later (Option C; Designer is not installed here).
+
+## Repository layout
 
 ```
 PainterlyNormals/
   PROPOSAL.md        plan, options, milestones, risks
   README.md          this file
-  plugin/            Painter plugin (menu + PySide6 dock)
-  core/              pure-Python processor (testable without Painter)
-  presets/           style + parameter presets (JSON)
-  tests/             round-trip and image-processing checks
-  docs/              validation captures, performance notes
+  plugin/pn_tool/    Painter plugin (menu, toolbar, PySide6 dock)
+    bridge.py        export/import round trip, fill layer + mask
+    config.py        prefs, cache, interpreter discovery/caching
+    core/            pure-NumPy/Pillow processor + style library + CLI
+  tests/             standalone processor checks
 ```
 
 ## What works today
 
-- Nothing shipped yet. This session produced the proposal and confirmed the environment:
-  Painter 12.2.1 installed, Python API capabilities verified, no Designer installed.
+- Processor runs all eight style families; DirectX green flip and height preview verified.
+- Seam fix (wrapped gradient) keeps border detail continuous.
+- `run.py` CLI validated end-to-end with the bundled interpreter (~0.25 s at 512 px warm).
+- Interpreter discovery prefers Painter's bundled Python and caches probe results.
+- Plugin installed; in-Painter round trip pending a Painter restart/live test.
 
-## What doesn't work yet
+## Known limitations
 
-- No processor, plugin, GUI, or presets yet.
-- No UDIM / mirrored-UV handling yet.
+- Single-tile 2K only; UDIM and mirrored UVs are deferred.
+- Button-based regeneration (a few seconds), not live while painting.
+- Each Apply imports a new project resource; old imported maps can accumulate in the
+  project (prototype limitation).
+- `PN Tool` does not yet autosave/version presets beyond `prefs.json`.
 
 ## Next
 
-Start M1: plugin skeleton + export/import round-trip + luminance-to-normal prototype.
+- Verify the live round trip on the target 2K model (normal response, DirectX toggle,
+  mask painting).
+- Add resource reuse/replacement to avoid accumulation.
+- Add UDIM handling and more style presets.

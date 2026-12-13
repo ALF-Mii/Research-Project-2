@@ -5,11 +5,11 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
 **Rule:** update this at the end of every working session.
 
 ## Current status
-- **Date:** 2026-12-12
-- **Phase:** Direction change — new tool prototype (Painterly Normals for Substance Painter). UE toon-light tool is paused.
-- **What works:** `MPC_ToonLight`, `M_ToonLight`, `EUW_ToonLightTool` exist in the UE project (paused; mesh still stays black when moving the slider). New: ABN-style painterly-normals proposal written and committed under [`PainterlyNormals/`](PainterlyNormals/PROPOSAL.md); Painter 12.2.1 environment recon done.
-- **What doesn't work yet:** UE toon light still needs debug if resumed. Painterly Normals tool has no code yet (proposal only).
-- **Next concrete step:** Start PN Tool M1 — plugin skeleton, export/import round-trip, luminance → height → normal prototype, apply as a normal-only fill layer on the user's model.
+- **Date:** 2026-12-13
+- **Phase:** PN Tool M1 (Painterly Normals for Substance Painter). UE toon-light tool is paused.
+- **What works:** `MPC_ToonLight`, `M_ToonLight`, `EUW_ToonLightTool` exist in the UE project (paused; mesh still stays black when moving the slider). PN Tool M1 is coded: pure-NumPy/Pillow processor with 8 style families, plugin dock/menu/toolbar, export → process → normal-only fill layer round trip. Processor and CLI validated standalone; plugin installed into Painter's plugins folder.
+- **What doesn't work yet:** The live in-Painter round trip has not been exercised (needs a Painter restart to load the plugin). UE toon light still needs debug if resumed.
+- **Next concrete step:** Restart Painter, open **PN Tool** on the 2K model, press **Apply**, verify normal response / DirectX toggle / mask painting, then commit and record results.
 
 ## Decisions (from feedback)
 - Start with **Editor Utility Widget** (Blueprint/Python), not Slate/C++.
@@ -35,8 +35,10 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
 
 ## Quick pickup checklist
 - Read this file first.
-- For the active work: read `PainterlyNormals/PROPOSAL.md`.
+- For the active work: read `PainterlyNormals/README.md` and `PainterlyNormals/PROPOSAL.md`.
 - Painter is installed (12.2.1); Substance Designer is NOT installed.
+- Plugin source: `PainterlyNormals/plugin/pn_tool/`; installed as a junction into
+  `Documents/Adobe/Adobe Substance 3D Painter/python/plugins/pn_tool`.
 - Continue from the “Next concrete step” above.
 
 ### 2026-12-07/08 — Dec 1 slice attempt (UE Python + manual EUW)
@@ -93,4 +95,43 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
   - M1: plugin skeleton (menu + dock), export/import round-trip, processor v0
     (luminance → high-pass → height → normal), apply as normal-only fill layer.
   - Test on the user's current model; confirm baked maps and working resolution.
+
+### 2026-12-13 — PN Tool M1 implementation
+- **Done**
+  - Built `PainterlyNormals/plugin/pn_tool/`:
+    - `__init__.py`: Painter plugin start/close, **PN Tool** menu, **PN** toolbar button.
+    - `dock.py`: PySide6 dock with style/response/options controls, Apply/Reset/Open Cache,
+      log view, and a worker `QThread` that runs only the external processor.
+    - `bridge.py`: Painter-side export (Base Color + `Normal_OpenGL` virtual map) →
+      processor subprocess → import PNG → normal-only fill layer + white mask.
+    - `config.py`: `%LOCALAPPDATA%\PNTool` prefs/cache, interpreter discovery, caching.
+    - `core/processor.py`: sRGB→linear luminance, FFT high-pass, anisotropic stroke blur,
+      breakup/grain/contrast, wrapped-gradient seam fix, whiteout normal blend, DirectX flip.
+    - `core/styles.py`: 8 parameter families (Oil, Dry Brush, Ink, Chalk, Soft Wash,
+      Stipple, Oil + Chalk, Ink + Wash).
+    - `core/run.py`: CLI entry point; tolerates BOM in params JSON.
+  - `PainterlyNormals/tests/test_processor.py`: standalone checks for every style, DirectX
+    green flip, height preview. All pass with the bundled interpreter.
+  - Installed NumPy 2.5.5 + Pillow 13.0.0 into Painter's bundled Python user site.
+  - Installed the plugin as a directory junction in
+    `Documents/Adobe/Adobe Substance 3D Painter/python/plugins/pn_tool`.
+  - Updated `PainterlyNormals/README.md` to match the implementation.
+- **Problems / blockers**
+  - **Windows Store Python sandboxing:** the `python.exe` alias redirects `%LOCALAPPDATA%`
+    into `...\Packages\PythonSoftwareFoundation...\LocalCache`, so generated maps were
+    invisible to Painter. Fixed by preferring Painter's bundled `pythonsdk\python.exe`
+    and by adding a filesystem write probe that rejects Store Python.
+  - BOM in params JSON caused `json.load` to fail; fixed with `utf-8-sig`.
+  - UI logging was removed from the worker thread (Qt/widget access off the main thread is unsafe).
+  - Plugin has not been loaded in a live Painter session yet; Painter is currently running
+    with the user's project open, so the plugin needs a restart to appear.
+- **Validation**
+  - Processor warm runtime ≈ 0.25 s at 512 px; all 7 tested style families produced
+    non-flat normal responses.
+  - Interpreter probe ≈ 0.31 s first call, ≈ 0.004 s cached.
+  - Seam fix changes only border gradients (interior unchanged).
+- **Next**
+  - Save the Painter project, restart Painter, then open **PN Tool** and press **Apply**.
+  - Verify: normal detail appears, DirectX toggle flips green, mask paints strokes away.
+  - Then commit/push M1 and record any tuning needed for the 2K model.
 

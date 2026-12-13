@@ -10,6 +10,11 @@ An in-editor Unreal Engine tool for authoring stylized **painterly/toon lighting
 
 > This project is being developed as a follow-up to RP1 (Maya squash & stretch rigging tool), shifting from Maya rigging into a real-time engine workflow.
 
+> **Update (2026-12-12):** Work has shifted to a new painterly tool prototype — an
+> ABN-inspired **painterly normals** workflow for Substance 3D Painter. Proposal and
+> status live in [`PainterlyNormals/`](PainterlyNormals/PROPOSAL.md). The Unreal
+> toon-light work below is paused, not deleted.
+
 ---
 
 ## What I Set Out To Do
@@ -103,6 +108,8 @@ See [`PROPOSAL.md`](PROPOSAL.md) for the full proposal and feedback adjustments.
 - `README.md` — project overview, run instructions, progress, and reflection
 - `PROPOSAL.md` — approved proposal + feedback adjustments
 - `NOTES.md` — session-by-session progress log (what works / what’s next / what broke)
+- `PainterlyNormals/` — new tool prototype: proposal + README for the Substance Painter
+  painterly-normals workflow
 - `.gitignore` — Unreal/OS ignores
 
 ---

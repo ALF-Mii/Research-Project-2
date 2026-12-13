@@ -5,11 +5,11 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
 **Rule:** update this at the end of every working session.
 
 ## Current status
-- **Date:** 2026-12-08
-- **Phase:** Dec 1 milestone in progress (backend done, EUW wiring needs debug)
-- **What works:** Proposal + feedback captured; repo connected/pushed; UE 5.8 installed; `ToonLightTool.uproject` created; `/Game/RP2/MPC_ToonLight` and `/Game/RP2/M_ToonLight` created via UE Python script; `/Game/RP2/EUW_ToonLightTool` exists and has slider + OnValueChanged wiring (manual).
-- **What doesn't work yet:** Slider/EUW does not visibly change lighting on test mesh yet (mesh stays black) — needs debug (check MPC value updates, material/MPC binding, light direction). No mask/preset system.
-- **Next concrete step:** Debug why `M_ToonLight` stays black: (1) confirm EUW slider updates `MPC_ToonLight.LightIntensity`, (2) confirm material reads MPC, (3) adjust default light direction/intensity or material graph if needed, (4) verify live change on test mesh, then commit.
+- **Date:** 2026-12-12
+- **Phase:** Direction change — new tool prototype (Painterly Normals for Substance Painter). UE toon-light tool is paused.
+- **What works:** `MPC_ToonLight`, `M_ToonLight`, `EUW_ToonLightTool` exist in the UE project (paused; mesh still stays black when moving the slider). New: ABN-style painterly-normals proposal written and committed under [`PainterlyNormals/`](PainterlyNormals/PROPOSAL.md); Painter 12.2.1 environment recon done.
+- **What doesn't work yet:** UE toon light still needs debug if resumed. Painterly Normals tool has no code yet (proposal only).
+- **Next concrete step:** Start PN Tool M1 — plugin skeleton, export/import round-trip, luminance → height → normal prototype, apply as a normal-only fill layer on the user's model.
 
 ## Decisions (from feedback)
 - Start with **Editor Utility Widget** (Blueprint/Python), not Slate/C++.
@@ -35,8 +35,8 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
 
 ## Quick pickup checklist
 - Read this file first.
-- Check `README.md` for the current plan/run instructions.
-- Confirm UE version and open the Unreal project.
+- For the active work: read `PainterlyNormals/PROPOSAL.md`.
+- Painter is installed (12.2.1); Substance Designer is NOT installed.
 - Continue from the “Next concrete step” above.
 
 ### 2026-12-07/08 — Dec 1 slice attempt (UE Python + manual EUW)
@@ -55,4 +55,42 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
   - If not updating: fix EUW binding (collection/param name/value pin).
   - If updating but mesh still black: debug `M_ToonLight` graph (MPC param names, normal/light dot, default light direction, emissive output) and test with known values.
   - Once working: Save All, sync assets to repo, commit Dec 1 milestone, record quick proof.
+
+### 2026-12-12 — Direction change: Painterly Normals tool (Substance Painter)
+- **Context**
+  - User paused the UE toon-light tool and asked to recreate the technique behind
+    ABN Painterly Normals (`https://aysuhoscan.gumroad.com/l/abntools`) for use on a
+    model they are working on.
+- **Done**
+  - Researched the reference product and 80.lv coverage: albedo/value → stylized normal
+    detail, manual painting, 30 brush styles, direction/erase, DirectX/WSN controls,
+    UDIM, seam fix, roughness variation.
+  - Environment recon:
+    - Substance 3D Painter **12.2.1** installed and running.
+    - Substance 3D Designer **not** installed → no custom `.sbsar` authoring.
+    - Verified Painter Python API: layer stack insert/source/active channels, texture
+      export with JSON config, resource import, PySide6 dock/toolbar/menu, events.
+    - Verified stock effects available (`height_to_normal`, `height_adjust`, `blur`,
+      `blur_directional`, `sharpen`, `grayscale_conversion`, `stylization`,
+      `matfx_oil_paint`, `highpass`, `warp`, `posterize`, `threshold`).
+    - Noted Painter API does not expose filter-effect parameters → parameters must live
+      in our own GUI.
+  - Wrote [`PainterlyNormals/PROPOSAL.md`](PainterlyNormals/PROPOSAL.md): options,
+    recommended external-processor + plugin architecture, algorithm, style system,
+    GUI, milestones, risks, validation.
+  - Added [`PainterlyNormals/README.md`](PainterlyNormals/README.md).
+- **Decisions**
+  - Build **Option B** first: Painter plugin exports BaseColor/Normal, a pure-Python
+    processor generates the painterly normal, plugin imports it and applies a
+    normal-only fill layer (mask stays paintable → erase).
+  - Keep Option C (custom SBSAR in Designer) as the post-showcase "native" upgrade.
+  - Plugin math must be portable 1:1 into a Designer graph later.
+- **Problems / blockers**
+  - No Designer → cannot ship a live SBSAR version by Dec 15.
+  - Button-based regeneration (a few seconds at 1–2K) instead of live-while-painting.
+  - Export color management and tangent-space normal blending need validation.
+- **Next**
+  - M1: plugin skeleton (menu + dock), export/import round-trip, processor v0
+    (luminance → high-pass → height → normal), apply as normal-only fill layer.
+  - Test on the user's current model; confirm baked maps and working resolution.
 

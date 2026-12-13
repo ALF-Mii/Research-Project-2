@@ -32,6 +32,11 @@ except ImportError:  # imported as pn_tool.core.processor
 # Rec. 709 luminance weights, applied in linear light.
 _LUMA = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
 
+# Height-slope to normal-tilt conversion.  Tuned so a 2K map at strength 1
+# produces roughly a 30 degree tilt at the 99th percentile.  Scaled by the
+# image's short edge in ``process`` to stay resolution independent.
+_SLOPE_SCALE_PER_PIXEL = 9.0 / 2048.0
+
 
 def _load_rgb(path):
     with Image.open(path) as image:
@@ -173,8 +178,16 @@ def process(params):
     height = np.clip(detail * float(params.get("strength", 1.0)), -4.0, 4.0)
 
     grad_x, grad_y = _gradients(height, bool(params.get("seam_fix", True)))
+
+    # Convert the per-pixel height slope into a useful normal tilt.  The
+    # gradient of a normalized height field shrinks as resolution grows, so
+    # scale by the short edge to keep the effect equally visible at 512 px and
+    # 2K (at 2K the scale is ~9, giving a ~30 degree tilt at the 99th
+    # percentile for the default strength).
+    slope_scale = _SLOPE_SCALE_PER_PIXEL * short_edge
     normal = np.stack(
-        [-grad_x, grad_y, np.ones_like(grad_x)], axis=2
+        [-grad_x * slope_scale, grad_y * slope_scale, np.ones_like(grad_x)],
+        axis=2,
     )
     normal /= np.maximum(
         np.linalg.norm(normal, axis=2, keepdims=True), 1e-6

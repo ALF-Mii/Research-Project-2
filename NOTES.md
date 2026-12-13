@@ -7,9 +7,9 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
 ## Current status
 - **Date:** 2026-12-13
 - **Phase:** PN Tool M1 (Painterly Normals for Substance Painter). UE toon-light tool is paused.
-- **What works:** `MPC_ToonLight`, `M_ToonLight`, `EUW_ToonLightTool` exist in the UE project (paused; mesh still stays black when moving the slider). PN Tool M1 is coded: pure-NumPy/Pillow processor with 8 style families, plugin dock/menu/toolbar, export → process → normal-only fill layer round trip. Processor and CLI validated standalone; plugin installed into Painter's plugins folder.
-- **What doesn't work yet:** The live in-Painter round trip has not been exercised (needs a Painter restart to load the plugin). UE toon light still needs debug if resumed.
-- **Next concrete step:** Restart Painter, open **PN Tool** on the 2K model, press **Apply**, verify normal response / DirectX toggle / mask painting, then commit and record results.
+- **What works:** `MPC_ToonLight`, `M_ToonLight`, `EUW_ToonLightTool` exist in the UE project (paused; mesh still stays black when moving the slider). PN Tool M1 is coded and **live-tested in Painter**: pure-NumPy/Pillow processor with 8 style families, plugin dock/menu/toolbar, export → process → normal-only fill layer round trip on the 2K `Shirt_M` texture set. Normal tilt is now resolution-independent and clearly visible.
+- **What doesn't work yet:** UE toon light still needs debug if resumed. PN Tool is single-tile 2K only (no UDIM/mirroring yet).
+- **Next concrete step:** Re-apply on `Shirt_M` with **Normal intensity 1.5–2.5** to taste, then consider resource reuse, UDIM, and preset saving.
 
 ## Decisions (from feedback)
 - Start with **Editor Utility Widget** (Blueprint/Python), not Slate/C++.
@@ -134,4 +134,29 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
   - Save the Painter project, restart Painter, then open **PN Tool** and press **Apply**.
   - Verify: normal detail appears, DirectX toggle flips green, mask paints strokes away.
   - Then commit/push M1 and record any tuning needed for the 2K model.
+
+### 2026-12-13 — Live 2K test + normal visibility fix
+- **Done**
+  - Live round trip succeeded on `C:\Users\alfre\Desktop\SUBS_EXP.spp`, texture set
+    `Shirt_M`: exported Base Color + Normal, generated a 2048² painterly normal in ~3.1 s,
+    and created the `PN Painterly Normals` normal-only fill layer with no errors.
+  - Hid the existing `PN Painterly Normals` layer during export so re-applying does not
+    feed the previous generated normal back into the processor.
+- **Problem**
+  - First result looked flat: the generated normal tilted only **0.76° mean / 3.71° p99**.
+    The height→normal gradient was applied in pixel units, so higher resolutions produced
+    a weaker slope (fine at 512 px, invisible at 2K).
+- **Fix**
+  - Added `_SLOPE_SCALE_PER_PIXEL = 9.0 / 2048.0` and multiply the gradients by the image's
+    short edge, making the tilt resolution-independent.
+- **Validation (real `Shirt_M` exports, 2048²)**
+  - strength 1.0 → mean **5.4°** / p95 15.0° / p99 29.6° (≈7× stronger than before)
+  - strength 1.5 → 7.8° / 21.9° / 40.3°
+  - strength 2.0 → 10.2° / 28.2° / 48.5°
+  - strength 3.0 → 14.5° / 38.8° / 59.6°
+  - `tests/test_processor.py` now asserts p95 tilt > 8° and that 512 px vs 1K mean tilt
+    stays within 2× (measured ratio 0.98). Full suite passes with the bundled interpreter.
+- **Next**
+  - Re-apply in Painter; raise **Normal intensity** to 1.5–2.5 if more relief is wanted.
+  - Longer term: resource reuse, UDIM, preset saving (see README limitations).
 

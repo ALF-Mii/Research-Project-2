@@ -81,6 +81,60 @@ def main():
             )
         )
 
+    # The generated detail must produce a visible tilt, not a near-flat normal.
+    # The slope is scaled by the image's short edge, so a 512 px map should
+    # already reach a useful tilt at the default strength.
+    def _tilt_stats(path):
+        normal = np.asarray(Image.open(path).convert("RGB"), dtype=np.float32)
+        normal = normal / 255.0 * 2.0 - 1.0
+        normal /= np.maximum(
+            np.linalg.norm(normal, axis=2, keepdims=True), 1e-6
+        )
+        tilt = np.degrees(np.arccos(np.clip(normal[..., 2], -1.0, 1.0)))
+        return float(tilt.mean()), float(np.percentile(tilt, 95))
+
+    mean_tilt, p95_tilt = _tilt_stats(outputs["Oil"])
+    assert p95_tilt > 8.0, (
+        "painterly normal tilt too weak: mean {:.2f} p95 {:.2f} deg".format(
+            mean_tilt, p95_tilt
+        )
+    )
+    print(
+        "ok normal tilt   mean {:.2f} p95 {:.2f} deg".format(mean_tilt, p95_tilt)
+    )
+
+    # Slope scaling must keep the tilt roughly resolution independent: a 1K
+    # map should read about the same as the 512 px one.
+    hi_path = os.path.join(workdir, "hi_albedo.png")
+    hi_normal_path = os.path.join(workdir, "hi_normal.png")
+    _write(hi_path, _synthetic_albedo(1024))
+    hi_flat = np.zeros((1024, 1024, 3), dtype=np.uint8)
+    hi_flat[..., 1] = 128
+    hi_flat[..., 2] = 255
+    _write(hi_normal_path, hi_flat)
+    hi_out = os.path.join(workdir, "hi_out.png")
+    processor.process(
+        dict(
+            common,
+            albedo=hi_path,
+            normal=hi_normal_path,
+            out=hi_out,
+            debug_height=False,
+        )
+    )
+    hi_mean_tilt, hi_p95_tilt = _tilt_stats(hi_out)
+    ratio = hi_mean_tilt / max(mean_tilt, 1e-6)
+    assert 0.5 < ratio < 2.0, (
+        "tilt not resolution independent: 512 mean {:.2f}, 1024 mean {:.2f}".format(
+            mean_tilt, hi_mean_tilt
+        )
+    )
+    print(
+        "ok resolution indep.  1K mean {:.2f} p95 {:.2f} deg (x{:.2f})".format(
+            hi_mean_tilt, hi_p95_tilt, ratio
+        )
+    )
+
     # DirectX must flip the green channel relative to OpenGL.
     gl_out = os.path.join(workdir, "gl.png")
     dx_out = os.path.join(workdir, "dx.png")

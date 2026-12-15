@@ -11,22 +11,37 @@ import sys
 APP_DIR_NAME = "PNTool"
 
 DEFAULTS = {
-    # Processing parameters
-    "style": "Oil",
-    "value_sensitivity": 1.0,
-    "detail_scale": 1.0,
-    "angle": 0.0,
-    "stroke_scale": 1.0,
-    "breakup": 0.0,
-    "strength": 1.0,
-    "blend": 1.0,
+    "mode": "legacy",
+    # Light generator.  Angles are stored in degrees in the UI; Painter's
+    # Horizontal_Angle / Vertical_Angle parameters use 0..1 = 0..360 degrees.
+    "light_angle": 90.0,
+    "light_elevation": 90.0,
+    "light_glossiness": 0.5,
+    "light_level": 0.0,
+    "light_attenuation": 0.57,
+    "light_invert": 1,
+    # Blur Slope filter (values copied from the user's painterly stack).
+    # 0.337 was subtle on Shirt_M; 0.6 matches the stronger stack variant.
+    "blur_intensity": 0.6,
+    "blur_divider": 1,
+    "blur_mode": 1,
+    "blur_quality": 1.0,
+    "blur_source_type": 0,
+    "blur_noise_blur": 0.0,
+    "blur_noise_level": 0.5,
+    "blur_noise_contrast": 0.0,
+    "blur_noise_scale": 1.0,
+    # Layer options.
     "opacity": 1.0,
-    "directx": False,
-    "seam_fix": True,
     "add_mask": True,
-    "debug_height": False,
-    # Environment / behaviour
-    "python_path": "",
+    # Legacy (Base Color -> Normal) mode.
+    "legacy_style": "Oil",
+    "legacy_strength": 1.5,
+    "legacy_detail_scale": 1.0,
+    "legacy_angle": 0.0,
+    "legacy_blend": 1.0,
+    "legacy_directx": False,
+    # Environment / behaviour.
     "open_on_start": True,
 }
 

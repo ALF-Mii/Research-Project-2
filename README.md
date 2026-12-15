@@ -88,7 +88,7 @@ See [`PROPOSAL.md`](PROPOSAL.md) for the full proposal and feedback adjustments.
 
 ## Demo / Recording
 
-- Demo video: *TBD (will be linked here)*
+- Demo video: (https://drive.google.com/file/d/1e8NpqI8NoZz5zQ0R9AzFbC0vcjfucw9R/view?usp=sharing)
 
 ## Notes on Process
 

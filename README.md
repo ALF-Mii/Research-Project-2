@@ -75,34 +75,6 @@ See [`PROPOSAL.md`](PROPOSAL.md) for the full proposal and feedback adjustments.
 
 ---
 
-## What Doesn't Work Yet
-
-- No Unreal project/files yet.
-- No toon/painterly material implemented yet.
-- No Editor Utility Widget UI yet.
-- No mask-paint integration yet.
-- No preset save/load system yet.
-- No demo recording yet.
-
----
-
-## What I'd Do Next
-
-1. **Dec 1 milestone (first working slice):**
-   - Create the UE5 project.
-   - Build an unlit toon material on a test mesh.
-   - Drive light direction/color via a Material Parameter Collection.
-   - Add one Editor Utility Widget slider that controls the light.
-2. **Dec 8 milestone:**
-   - Integrate mask-driven look (Mesh Paint / mask texture first).
-   - Add painterly/toon controls (bands, softness, hatch/paint influence).
-3. **Dec 14 milestone:**
-   - Save/load presets as Data Assets.
-   - Polish UI and record the 1–3 minute demo.
-   - Finalize README for a stranger.
-
----
-
 ## Repository Contents
 
 - `README.md` — project overview, run instructions, progress, and reflection

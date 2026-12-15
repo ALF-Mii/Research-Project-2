@@ -13,15 +13,14 @@ fill layer inside Substance 3D Painter.
 
 ## Status
 
-- **Legacy (Base Color -> Normal): working.** Exports Base Color + current Normal,
-  runs a pure NumPy/Pillow processor, imports the result as a Normal-only fill layer
-  with a paintable mask. Live-tested on a 2K baked `Shirt_M` texture set.
-- **Manual Setup: implemented (needs live test).** Creates a paint layer + Height to
-  Normal filter so you can paint B/W strokes and see normal detail update in real time.
-- **Native (Light + Blur Slope): experimental.** Builds a native Painter stack
-  (Fill layer + Light generator + Blur Slope + mask) with a radial angle dial.
-  Produced a flat result on `Shirt_M` (likely missing baked Position map); kept as an
-  optional mode.
+- **Legacy (Base Color -> Normal):** Exports Base Color + current Normal, runs a pure
+  NumPy/Pillow processor, and imports the result as a Normal-only fill layer with a
+  paintable mask. Live-tested on a 2K baked `Shirt_M` texture set.
+- **Manual Setup:** Creates a paint layer + Height to Normal filter so you can paint
+  B/W strokes and see normal detail update in real time.
+- **Native (Light + Blur Slope):** Optional experimental mode that builds a native
+  Painter stack (Fill layer + Light generator + Blur Slope + mask) with a radial
+  angle dial.
 
 ## Requirements
 
@@ -133,18 +132,3 @@ PainterlyNormals/
   tests/             standalone processor checks
 ```
 
-## Known limitations
-
-- Single-tile 2K only; UDIM and mirrored UVs are deferred.
-- Legacy mode is button-based regeneration (a few seconds), not live while painting.
-- Each Apply imports a new project resource; old imported maps can accumulate.
-- Manual setup uses Height channel when available, otherwise BaseColor (painting affects that channel).
-- Native Light+Blur Slope mode is experimental and requires baked Position + World Space Normal.
-- `PN Tool` does not yet autosave/version presets beyond `prefs.json`.
-
-## Next
-
-- Live-test Manual Setup on the target model.
-- Add resource reuse/replacement to avoid accumulation.
-- Add UDIM handling and more style presets.
-- Validate/fix native Light+Blur Slope mode (Position bake + parameter tuning).

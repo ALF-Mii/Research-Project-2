@@ -7,9 +7,9 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
 ## Current status
 - **Date:** 2026-12-13
 - **Phase:** PN Tool M1 (Painterly Normals for Substance Painter). UE toon-light tool is paused.
-- **What works:** `MPC_ToonLight`, `M_ToonLight`, `EUW_ToonLightTool` exist in the UE project (paused; mesh still stays black when moving the slider). PN Tool M1 is coded and **live-tested in Painter**: pure-NumPy/Pillow processor with 8 style families, plugin dock/menu/toolbar, export → process → normal-only fill layer round trip on the 2K `Shirt_M` texture set. Normal tilt is now resolution-independent and clearly visible.
-- **What doesn't work yet:** UE toon light still needs debug if resumed. PN Tool is single-tile 2K only (no UDIM/mirroring yet).
-- **Next concrete step:** Re-apply on `Shirt_M` with **Normal intensity 1.5–2.5** to taste, then consider resource reuse, UDIM, and preset saving.
+- **What works:** `MPC_ToonLight`, `M_ToonLight`, `EUW_ToonLightTool` exist in the UE project (paused; mesh still stays black when moving the slider). PN Tool **Legacy (Base Color -> Normal)** mode works (value/luminance → painterly normal, maskable layer). A **Manual Setup** button now creates a real-time paint-layer + Height-to-Normal filter stack. Native Light+Blur Slope mode exists but produced a flat blue normal on `Shirt_M` (likely missing baked Position map); kept as experimental.
+- **What doesn't work yet:** Native Light+Blur Slope not validated (needs Position bake + log check). Manual setup not live-tested in Painter yet. UDIM/mirroring unsupported.
+- **Next concrete step:** Reload plugin in Painter, test **Manual Setup** on `Shirt_M`, then commit/push.
 
 ## Decisions (from feedback)
 - Start with **Editor Utility Widget** (Blueprint/Python), not Slate/C++.
@@ -159,4 +159,45 @@ Running log for Research Project 2 so work can be picked up quickly across sessi
 - **Next**
   - Re-apply in Painter; raise **Normal intensity** to 1.5–2.5 if more relief is wanted.
   - Longer term: resource reuse, UDIM, preset saving (see README limitations).
+
+### 2026-12-13 — Native painterly stack + radial angle control
+- **Decision**
+  - Recreate the user's native recipe instead of the external processor: Fill layer +
+    stock **Light** generator + stock **Blur Slope** filter + paintable mask.
+  - Keep the legacy NumPy/Pillow round trip in `bridge.py` / `core/` as reference only.
+- **Done**
+  - Inspected `SUBS_EXP.spp` (HDF5, `paint/document.bin`) with `h5py` installed into
+    Painter's bundled Python to read the actual `Shirt_M` Light/Blur Slope parameters:
+    Light `invert=1`, `Horizontal_Angle=0.25` (90°), `Vertical_Angle=0.25`,
+    `Highlight_Glossiness=0.5`, `Highlight_Level=0`, `light_attenuation=0.57`;
+    Blur Slope `intensity=0.337`, `intensity_divider=1`, `mode_blend=1`, `quality=1.0`,
+    `source_type=0` (Default Noise), `noise_*` defaults.
+  - Added `plugin/pn_tool/native.py`:
+    - finds stock `Light` (generator) and `Blur Slope` (filter) via `resource.search`,
+    - removes any previous `PN Painterly Normals` layer,
+    - inserts a Normal-only Fill layer at the top of the active stack,
+    - inserts the Light generator inside it and binds baked **World Space Normal** and
+      **Position** via `set_source`,
+    - sets Light parameters with `source.set_parameters`,
+    - inserts the Blur Slope filter **above** the generator so it filters its output,
+    - adds a white mask and sets Normal-channel opacity.
+  - Rewrote `dock.py` around the native stack: custom PySide6 `AngleDial` (radial light
+    angle), Light / Blur Slope / Layer groups, Apply / Reset, log view, prefs persistence.
+  - Replaced `config.DEFAULTS` with the native Light/Blur/Layer values.
+- **API checks against bundled docs**
+  - `get_root_layer_nodes(stack)` takes the stack argument (fixed).
+  - `InsertPosition.from_textureset_stack`, `inside_node`, `above_node` confirmed.
+  - `insert_generator_effect` / `insert_filter_effect` require a `ResourceID`.
+  - `TextureSet.get_mesh_map_resource(usage)` returns a `ResourceID`; `set_source`
+    accepts it.
+  - Boolean/int parameters must be passed as integers.
+- **Validation**
+  - `py_compile` passes for `native.py`, `dock.py`, `config.py` with Painter's bundled
+    interpreter.
+  - Live test pending: the running Painter session still has the old dock loaded.
+- **Next**
+  - Restart Painter (or reload the plugin) and press **Apply** on `Shirt_M`.
+  - Confirm stack order `PN Painterly Normals → Light → Blur Slope → Mask`, no parameter
+    warnings in the dock log, and visible Normal-channel detail.
+  - Tune `config.DEFAULTS` if the light is too weak/strong, then commit and push.
 
